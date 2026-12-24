@@ -216,7 +216,10 @@ export function Layout({ title = 'SmartSplit', subtitle = '', children }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-3xl flex-1 space-y-5 px-4 pb-24 pt-5 lg:px-8 lg:pb-10">
+        <main
+          key={location.pathname}
+          className="ss-page-enter mx-auto w-full max-w-3xl flex-1 space-y-5 px-4 pb-24 pt-5 lg:px-8 lg:pb-10"
+        >
           {children}
         </main>
       </div>

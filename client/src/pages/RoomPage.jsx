@@ -415,8 +415,8 @@ export function RoomPage() {
                                 <Button
                                   variant="success"
                                   className="min-h-[34px] px-2.5 text-[11px]"
-                                  onClick={() => {
-                                    memberAction(`/api/friends/${m.friendship.id}/accept`);
+                                  onClick={async () => {
+                                    await memberAction(`/api/friends/${m.friendship.id}/accept`);
                                     window.dispatchEvent(new Event('smartsplit:refresh-badges'));
                                   }}
                                 >
@@ -425,8 +425,8 @@ export function RoomPage() {
                                 <Button
                                   variant="danger"
                                   className="min-h-[34px] px-2.5 text-[11px]"
-                                  onClick={() => {
-                                    memberAction(`/api/friends/${m.friendship.id}/reject`);
+                                  onClick={async () => {
+                                    await memberAction(`/api/friends/${m.friendship.id}/reject`);
                                     window.dispatchEvent(new Event('smartsplit:refresh-badges'));
                                   }}
                                 >

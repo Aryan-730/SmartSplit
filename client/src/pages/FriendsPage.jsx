@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, UserPlus, Check, X, ShieldBan, UserMinus, MoreVertical } from 'lucide-react';
+import { Search, UserPlus, Check, X, ShieldBan, UserMinus, MoreVertical, Loader2 } from 'lucide-react';
 import { Layout } from '../components/Layout.jsx';
 import { Card, Button, Input, Badge, Alert } from '../components/ui.jsx';
 import { Avatar } from '../components/Avatar.jsx';
@@ -20,6 +20,7 @@ export function FriendsPage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [openMenuId, setOpenMenuId] = useState(null);
+  const [busyKey, setBusyKey] = useState('');
 
   async function load() {
     try {
@@ -68,7 +69,9 @@ export function FriendsPage() {
     }
   }
 
-  async function action(path, method = 'POST') {
+  async function action(path, method = 'POST', key = path) {
+    if (busyKey) return;
+    setBusyKey(key);
     setError('');
     setMessage('');
     try {
@@ -78,6 +81,8 @@ export function FriendsPage() {
       window.dispatchEvent(new Event('smartsplit:refresh-badges'));
     } catch (err) {
       setError(err.message);
+    } finally {
+      setBusyKey('');
     }
   }
 
@@ -156,16 +161,28 @@ export function FriendsPage() {
                 <Button
                   variant="success"
                   className="px-3 text-xs"
-                  onClick={() => action(`/api/friends/${req.friendshipId}/accept`)}
+                  disabled={busyKey === `accept-${req.friendshipId}` || busyKey === `reject-${req.friendshipId}`}
+                  onClick={() => action(`/api/friends/${req.friendshipId}/accept`, 'POST', `accept-${req.friendshipId}`)}
                 >
-                  <Check className="h-4 w-4" /> Accept
+                  {busyKey === `accept-${req.friendshipId}` ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4" />
+                  )}{' '}
+                  Accept
                 </Button>
                 <Button
                   variant="danger"
                   className="px-3 text-xs"
-                  onClick={() => action(`/api/friends/${req.friendshipId}/reject`)}
+                  aria-label="Decline request"
+                  disabled={busyKey === `accept-${req.friendshipId}` || busyKey === `reject-${req.friendshipId}`}
+                  onClick={() => action(`/api/friends/${req.friendshipId}/reject`, 'POST', `reject-${req.friendshipId}`)}
                 >
-                  <X className="h-4 w-4" />
+                  {busyKey === `reject-${req.friendshipId}` ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <X className="h-4 w-4" />
+                  )}
                 </Button>
               </div>
             </Card>

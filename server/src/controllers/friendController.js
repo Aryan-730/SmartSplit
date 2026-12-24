@@ -53,6 +53,31 @@ export async function listFriends(req, res) {
     .sort({ updatedAt: -1 })
     .lean();
 
+  const directRoomIds = rows
+    .filter((r) => r.status === 'accepted' && r.directRoomId)
+    .map((r) => r.directRoomId);
+
+  const [allExpenses, allPayments] =
+    directRoomIds.length > 0
+      ? await Promise.all([
+          Expense.find({ roomId: { $in: directRoomIds }, isDeleted: false }).lean(),
+          Payment.find({ roomId: { $in: directRoomIds } }).lean(),
+        ])
+      : [[], []];
+
+  const expensesByRoom = new Map();
+  for (const exp of allExpenses) {
+    const key = String(exp.roomId);
+    if (!expensesByRoom.has(key)) expensesByRoom.set(key, []);
+    expensesByRoom.get(key).push(exp);
+  }
+  const paymentsByRoom = new Map();
+  for (const pay of allPayments) {
+    const key = String(pay.roomId);
+    if (!paymentsByRoom.has(key)) paymentsByRoom.set(key, []);
+    paymentsByRoom.get(key).push(pay);
+  }
+
   const friends = [];
   const incomingRequests = [];
   const outgoingRequests = [];
@@ -82,11 +107,12 @@ export async function listFriends(req, res) {
         netPositionPaise: 0,
       };
       if (row.directRoomId) {
-        const [expenses, payments] = await Promise.all([
-          Expense.find({ roomId: row.directRoomId, isDeleted: false }).lean(),
-          Payment.find({ roomId: row.directRoomId }).lean(),
-        ]);
-        const b = getUserRoomBalances(req.user._id, expenses, payments);
+        const key = String(row.directRoomId);
+        const b = getUserRoomBalances(
+          req.user._id,
+          expensesByRoom.get(key) || [],
+          paymentsByRoom.get(key) || []
+        );
         balance = {
           totalYouOwePaise: b.totalYouOwePaise,
           totalOwedToYouPaise: b.totalOwedToYouPaise,
@@ -160,71 +186,88 @@ export async function sendFriendRequest(req, res) {
 }
 
 export async function acceptFriendRequest(req, res) {
-  const friendship = await Friendship.findById(req.params.friendshipId);
-  if (!friendship || friendship.status !== 'pending') {
-    return res.status(404).json({ error: 'Pending friend request not found' });
-  }
-  if (String(friendship.recipientId) !== String(req.user._id)) {
-    return res.status(403).json({ error: 'Only the recipient can accept this request' });
-  }
+  try {
+    const friendship = await Friendship.findById(req.params.friendshipId);
+    if (!friendship || friendship.status !== 'pending') {
+      return res.status(404).json({ error: 'Pending friend request not found' });
+    }
+    if (String(friendship.recipientId) !== String(req.user._id)) {
+      return res.status(403).json({ error: 'Only the recipient can accept this request' });
+    }
 
-  // Create or reuse private 2-member direct room (no joinCode, no admin)
-  let directRoomId = friendship.directRoomId;
-  if (!directRoomId) {
-    const room = await Room.create({
-      name: 'Direct',
-      type: 'direct',
-      createdBy: req.user._id,
+    // Create or reuse private 2-member direct room (no joinCode, no admin)
+    let directRoomId = friendship.directRoomId;
+    if (!directRoomId) {
+      const room = await Room.create({
+        name: 'Direct',
+        type: 'direct',
+        createdBy: req.user._id,
+      });
+      directRoomId = room._id;
+
+      try {
+        await Membership.insertMany(
+          [
+            {
+              roomId: room._id,
+              userId: friendship.requesterId,
+              role: 'member',
+              status: 'active',
+              joinedAt: new Date(),
+            },
+            {
+              roomId: room._id,
+              userId: friendship.recipientId,
+              role: 'member',
+              status: 'active',
+              joinedAt: new Date(),
+            },
+          ],
+          { ordered: false }
+        );
+      } catch (err) {
+        if (err?.code !== 11000) throw err;
+      }
+    }
+
+    friendship.status = 'accepted';
+    friendship.directRoomId = directRoomId;
+    await friendship.save();
+
+    await Notification.create({
+      userId: friendship.requesterId,
+      roomId: directRoomId,
+      type: 'friend_accepted',
+      message: `${req.user.name} accepted your friend request.`,
+      meta: { friendshipId: friendship._id },
     });
-    directRoomId = room._id;
 
-    await Membership.insertMany([
-      {
-        roomId: room._id,
-        userId: friendship.requesterId,
-        role: 'member',
-        status: 'active',
-        joinedAt: new Date(),
-      },
-      {
-        roomId: room._id,
-        userId: friendship.recipientId,
-        role: 'member',
-        status: 'active',
-        joinedAt: new Date(),
-      },
-    ]);
+    return res.json({
+      message: 'Friend request accepted!',
+      directRoomId,
+    });
+  } catch (err) {
+    console.error('[acceptFriendRequest]', err);
+    return res.status(500).json({ error: err?.message || 'Could not accept friend request.' });
   }
-
-  friendship.status = 'accepted';
-  friendship.directRoomId = directRoomId;
-  await friendship.save();
-
-  await Notification.create({
-    userId: friendship.requesterId,
-    roomId: directRoomId,
-    type: 'friend_accepted',
-    message: `${req.user.name} accepted your friend request.`,
-    meta: { friendshipId: friendship._id },
-  });
-
-  return res.json({
-    message: 'Friend request accepted!',
-    directRoomId,
-  });
 }
 
 export async function rejectFriendRequest(req, res) {
-  const friendship = await Friendship.findById(req.params.friendshipId);
-  if (!friendship || friendship.status !== 'pending') {
-    return res.status(404).json({ error: 'Pending friend request not found' });
+  try {
+    const friendship = await Friendship.findById(req.params.friendshipId);
+    if (!friendship || friendship.status !== 'pending') {
+      return res.status(404).json({ error: 'Pending friend request not found' });
+    }
+    if (String(friendship.recipientId) !== String(req.user._id)) {
+      return res.status(403).json({ error: 'Only the recipient can reject this request' });
+    }
+    friendship.status = 'rejected';
+    await friendship.save();
+    return res.json({ message: 'Friend request rejected.' });
+  } catch (err) {
+    console.error('[rejectFriendRequest]', err);
+    return res.status(500).json({ error: err?.message || 'Could not decline friend request.' });
   }
-  if (String(friendship.recipientId) !== String(req.user._id)) {
-    return res.status(403).json({ error: 'Only the recipient can reject this request' });
-  }
-  friendship.status = 'rejected';
-  await friendship.save();
-  return res.json({ message: 'Friend request rejected.' });
 }
 
 export async function cancelFriendRequest(req, res) {
