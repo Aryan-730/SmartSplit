@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
-import { friendSearchLimiter } from '../middleware/rateLimiter.js';
+import { friendSearchLimiter, friendRequestLimiter } from '../middleware/rateLimiter.js';
 import { validate } from '../middleware/validate.js';
 import { friendCodeSchema } from '../validators/friendValidators.js';
 import {
@@ -19,7 +19,7 @@ router.use(requireAuth);
 
 router.get('/', listFriends);
 router.get('/search', friendSearchLimiter, searchByExactId);
-router.post('/request', validate(friendCodeSchema), sendFriendRequest);
+router.post('/request', friendRequestLimiter, validate(friendCodeSchema), sendFriendRequest);
 router.post('/:friendshipId/accept', acceptFriendRequest);
 router.post('/:friendshipId/reject', rejectFriendRequest);
 router.post('/:friendshipId/cancel', cancelFriendRequest);

@@ -31,3 +31,11 @@ export const friendSearchLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Too many ID searches. Please wait a few minutes.' },
 });
+
+export const friendRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many friend requests. Please try again later.' },
+});

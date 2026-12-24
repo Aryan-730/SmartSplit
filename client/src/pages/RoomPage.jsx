@@ -6,6 +6,8 @@ import { Card, Button, Input, Badge, Alert } from '../components/ui.jsx';
 import { ExpenseModal } from '../components/ExpenseModal.jsx';
 import { PaymentModal } from '../components/PaymentModal.jsx';
 import { BalanceBreakdown } from '../components/BalanceBreakdown.jsx';
+import { Avatar } from '../components/Avatar.jsx';
+import { SplitBar } from '../components/SplitBar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiRequest } from '../api/client.js';
 import { formatINR } from '../utils/currency.js';
@@ -158,17 +160,27 @@ export function RoomPage() {
         <div className="grid grid-cols-2 divide-x divide-[var(--ss-border)]">
           <div className="px-4 py-3.5">
             <div className="text-xs text-[var(--ss-muted)]">You owe</div>
-            <div className="mt-0.5 text-2xl font-bold tabular-nums" style={{ color: 'var(--ss-coral)' }}>
+            <div className="font-display mt-0.5 text-2xl font-extrabold tabular-nums" style={{ color: 'var(--ss-coral)' }}>
               {formatINR(balances.totalYouOwePaise)}
             </div>
           </div>
           <div className="px-4 py-3.5">
             <div className="text-xs text-[var(--ss-muted)]">You get back</div>
-            <div className="mt-0.5 text-2xl font-bold tabular-nums" style={{ color: 'var(--ss-green)' }}>
+            <div className="font-display mt-0.5 text-2xl font-extrabold tabular-nums" style={{ color: 'var(--ss-green)' }}>
               {formatINR(balances.totalOwedToYouPaise)}
             </div>
           </div>
         </div>
+        {(balances.totalYouOwePaise > 0 || balances.totalOwedToYouPaise > 0) && (
+          <div className="border-t border-[var(--ss-border)] px-4 py-2.5">
+            <SplitBar
+              segments={[
+                { key: 'owe', value: balances.totalYouOwePaise, color: 'var(--ss-coral)', label: 'You owe' },
+                { key: 'get', value: balances.totalOwedToYouPaise, color: 'var(--ss-green)', label: 'You get back' },
+              ]}
+            />
+          </div>
+        )}
       </section>
 
       {/* 2. Confirm payments */}
@@ -224,16 +236,19 @@ export function RoomPage() {
             {balances.youOwe.map((m) => (
               <li key={m.userId} className="space-y-1 px-4 py-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-sm font-medium">{m.name}</div>
-                    <div className="text-xl font-bold tabular-nums" style={{ color: 'var(--ss-coral)' }}>
-                      {formatINR(m.amountPaise)}
-                    </div>
-                    {m.upiId && (
-                      <div className="text-xs font-mono text-[var(--ss-muted)]">
-                        UPI: {m.upiId}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar name={m.name} size="md" />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium">{m.name}</div>
+                      <div className="font-display text-xl font-extrabold tabular-nums" style={{ color: 'var(--ss-coral)' }}>
+                        {formatINR(m.amountPaise)}
                       </div>
-                    )}
+                      {m.upiId && (
+                        <div className="truncate text-xs font-mono text-[var(--ss-muted)]">
+                          UPI: {m.upiId}
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <Button
                     className="px-3 text-xs shrink-0"
@@ -262,10 +277,13 @@ export function RoomPage() {
             {balances.owedToYou.map((m) => (
               <li key={m.userId} className="space-y-1 px-4 py-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-sm font-medium">{m.name}</div>
-                    <div className="text-xl font-bold tabular-nums" style={{ color: 'var(--ss-green)' }}>
-                      {formatINR(m.amountPaise)}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar name={m.name} size="md" />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium">{m.name}</div>
+                      <div className="font-display text-xl font-extrabold tabular-nums" style={{ color: 'var(--ss-green)' }}>
+                        {formatINR(m.amountPaise)}
+                      </div>
                     </div>
                   </div>
                   <Button
@@ -383,9 +401,63 @@ export function RoomPage() {
                         </div>
                       )}
                     </div>
-                    <Badge tone={m.role === 'admin' ? 'indigo' : 'neutral'}>
-                      {m.role === 'admin' ? 'Admin' : 'Member'}
-                    </Badge>
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
+                      <Badge tone={m.role === 'admin' ? 'indigo' : 'neutral'}>
+                        {m.role === 'admin' ? 'Admin' : 'Member'}
+                      </Badge>
+                      {!isMe && m.publicId && (
+                        <>
+                          {m.friendship?.status === 'accepted' && (
+                            <Badge tone="green">Friends</Badge>
+                          )}
+                          {m.friendship?.status === 'pending' &&
+                            m.friendship.direction === 'outgoing' && (
+                              <Badge tone="amber">Requested</Badge>
+                            )}
+                          {m.friendship?.status === 'pending' &&
+                            m.friendship.direction === 'incoming' && (
+                              <div className="flex gap-1">
+                                <Button
+                                  variant="success"
+                                  className="min-h-[34px] px-2.5 text-[11px]"
+                                  onClick={() => {
+                                    memberAction(`/api/friends/${m.friendship.id}/accept`);
+                                    window.dispatchEvent(new Event('smartsplit:refresh-badges'));
+                                  }}
+                                >
+                                  Accept
+                                </Button>
+                                <Button
+                                  variant="danger"
+                                  className="min-h-[34px] px-2.5 text-[11px]"
+                                  onClick={() => {
+                                    memberAction(`/api/friends/${m.friendship.id}/reject`);
+                                    window.dispatchEvent(new Event('smartsplit:refresh-badges'));
+                                  }}
+                                >
+                                  Decline
+                                </Button>
+                              </div>
+                            )}
+                          {(!m.friendship ||
+                            ['none', 'rejected', 'cancelled', 'removed'].includes(
+                              m.friendship.status
+                            )) && (
+                            <Button
+                              variant="secondary"
+                              className="min-h-[34px] px-2.5 text-[11px]"
+                              onClick={() =>
+                                memberAction('/api/friends/request', 'POST', {
+                                  publicId: m.publicId,
+                                })
+                              }
+                            >
+                              Add friend
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
                 );
               })}

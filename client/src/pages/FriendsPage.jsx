@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, UserPlus, Check, X, ShieldBan, UserMinus } from 'lucide-react';
+import { Search, UserPlus, Check, X, ShieldBan, UserMinus, MoreVertical } from 'lucide-react';
 import { Layout } from '../components/Layout.jsx';
 import { Card, Button, Input, Badge, Alert } from '../components/ui.jsx';
+import { Avatar } from '../components/Avatar.jsx';
 import { apiRequest } from '../api/client.js';
 import { formatINR } from '../utils/currency.js';
 
@@ -18,6 +19,7 @@ export function FriendsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [openMenuId, setOpenMenuId] = useState(null);
 
   async function load() {
     try {
@@ -84,23 +86,22 @@ export function FriendsPage() {
       {error && <Alert type="error">{error}</Alert>}
       {message && <Alert type="success">{message}</Alert>}
 
-      {/* Exact ID Search */}
+      {/* Exact Username or ID Search */}
       <Card className="space-y-3">
-        <div className="text-sm font-bold">Add friend by exact ID</div>
+        <div className="text-sm font-bold">Add friend by exact username or ID</div>
         <form onSubmit={handleSearch} className="flex gap-2">
           <Input
-            placeholder="SS-7K4P9Q"
+            placeholder="username or SS-7K4P9Q"
             value={searchCode}
-            onChange={(e) => setSearchCode(e.target.value.toUpperCase())}
-            className="font-mono uppercase"
+            onChange={(e) => setSearchCode(e.target.value)}
           />
-          <Button type="submit" className="shrink-0 px-3" aria-label="Search by ID">
+          <Button type="submit" className="shrink-0 px-3" aria-label="Search by username or ID">
             <Search className="h-4 w-4" />
           </Button>
         </form>
 
         {searchResult === null && (
-          <p className="text-xs text-[var(--ss-muted)]">No user found with that exact ID.</p>
+          <p className="text-xs text-[var(--ss-muted)]">No user found with that exact username or ID.</p>
         )}
 
         {searchResult && (
@@ -189,19 +190,22 @@ export function FriendsPage() {
             return (
               <Card key={f.friendshipId} className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold">{f.user.name}</div>
-                    <div className="text-xs text-[var(--ss-muted)]">@{f.user.username}</div>
-                    {f.user.upiId && (
-                      <div className="text-[11px] font-mono text-[var(--ss-muted)]">
-                        UPI: {f.user.upiId}
-                      </div>
-                    )}
-                    {f.user.contactNumber && (
-                      <div className="text-[11px] text-[var(--ss-muted)]">
-                        Phone: {f.user.contactNumber}
-                      </div>
-                    )}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar name={f.user.name} src={f.user.avatar} size="md" />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-bold">{f.user.name}</div>
+                      <div className="text-xs text-[var(--ss-muted)]">@{f.user.username}</div>
+                      {f.user.upiId && (
+                        <div className="truncate text-[11px] font-mono text-[var(--ss-muted)]">
+                          UPI: {f.user.upiId}
+                        </div>
+                      )}
+                      {f.user.contactNumber && (
+                        <div className="text-[11px] text-[var(--ss-muted)]">
+                          Phone: {f.user.contactNumber}
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <div className="text-right shrink-0">
                     {net === 0 ? (
@@ -213,28 +217,46 @@ export function FriendsPage() {
                     )}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="relative flex items-center gap-2">
                   {f.directRoomId && (
                     <Link to={`/rooms/${f.directRoomId}`} className="flex-1">
                       <Button className="w-full text-xs">Open splits</Button>
                     </Link>
                   )}
-                  <Button
-                    variant="secondary"
-                    className="px-3 text-xs"
-                    aria-label="Remove friend"
-                    onClick={() => action(`/api/friends/${f.friendshipId}`, 'DELETE')}
+                  <button
+                    type="button"
+                    aria-label="More options"
+                    onClick={() =>
+                      setOpenMenuId((cur) => (cur === f.friendshipId ? null : f.friendshipId))
+                    }
+                    className="ss-icon-btn shrink-0 border border-[var(--ss-border)]"
                   >
-                    <UserMinus className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="danger"
-                    className="px-3 text-xs"
-                    aria-label="Block user"
-                    onClick={() => action(`/api/friends/${f.friendshipId}/block`)}
-                  >
-                    <ShieldBan className="h-4 w-4" />
-                  </Button>
+                    <MoreVertical className="h-4 w-4" />
+                  </button>
+                  {openMenuId === f.friendshipId && (
+                    <div className="absolute right-0 top-12 z-20 w-40 overflow-hidden rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)] shadow-lg">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          action(`/api/friends/${f.friendshipId}`, 'DELETE');
+                        }}
+                        className="ss-row-interactive flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-medium"
+                      >
+                        <UserMinus className="h-4 w-4" /> Remove friend
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          action(`/api/friends/${f.friendshipId}/block`);
+                        }}
+                        className="ss-row-interactive flex w-full items-center gap-2 border-t border-[var(--ss-border)] px-3 py-2.5 text-left text-xs font-medium text-[var(--ss-coral)]"
+                      >
+                        <ShieldBan className="h-4 w-4" /> Block user
+                      </button>
+                    </div>
+                  )}
                 </div>
               </Card>
             );

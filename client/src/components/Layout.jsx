@@ -5,6 +5,7 @@ import { useTheme } from '../context/ThemeContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiRequest } from '../api/client.js';
 import { formatINR } from '../utils/currency.js';
+import { BrandWordmark } from './Brand.jsx';
 import { Button } from './ui.jsx';
 
 function formatBadge(count) {
@@ -108,8 +109,8 @@ export function Layout({ title = 'SmartSplit', subtitle = '', children }) {
         <header className="border-b border-[var(--ss-border)] bg-[var(--ss-card)]">
           <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
-              <div className="truncate text-base font-semibold">{title}</div>
-              {subtitle && <div className="truncate text-xs text-[var(--ss-muted)]">{subtitle}</div>}
+              <BrandWordmark size={24} />
+              {subtitle && <div className="mt-0.5 truncate text-xs text-[var(--ss-muted)]">{subtitle}</div>}
             </div>
             <button
               onClick={toggleTheme}
@@ -130,8 +131,8 @@ export function Layout({ title = 'SmartSplit', subtitle = '', children }) {
       {/* Desktop slim left sidebar */}
       <aside className="hidden lg:flex lg:w-[220px] lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--ss-border)] lg:bg-[var(--ss-card)] lg:sticky lg:top-0 lg:h-screen">
         <div className="border-b border-[var(--ss-border)] px-5 py-4">
-          <div className="text-base font-bold tracking-tight text-[var(--ss-primary)]">SmartSplit</div>
-          <div className="text-xs text-[var(--ss-muted)]">Shared ledger</div>
+          <BrandWordmark size={24} />
+          <div className="mt-0.5 text-xs text-[var(--ss-muted)]">Shared ledger</div>
         </div>
         <nav className="flex-1 space-y-1 p-3" aria-label="Main navigation">
           {navItems.map(({ to, label, icon: Icon, active, badge }) => (
@@ -184,7 +185,11 @@ export function Layout({ title = 'SmartSplit', subtitle = '', children }) {
         <header className="sticky top-0 z-30 border-b border-[var(--ss-border)] bg-[var(--ss-card)]">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5 lg:px-8">
             <div className="min-w-0 flex-1">
-              <h1 className="truncate text-lg font-semibold leading-tight">{title}</h1>
+              {title === 'Rooms' ? (
+                <BrandWordmark size={22} />
+              ) : (
+                <h1 className="font-display truncate text-lg font-bold leading-tight">{title}</h1>
+              )}
               {subtitle && (
                 <div className="truncate text-xs text-[var(--ss-muted)]">{subtitle}</div>
               )}

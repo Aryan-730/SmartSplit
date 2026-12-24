@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, Plus, KeyRound, X } from 'lucide-react';
 import { Layout } from '../components/Layout.jsx';
 import { Button, Input, Alert, Badge } from '../components/ui.jsx';
+import { Avatar } from '../components/Avatar.jsx';
+import { SplitBar } from '../components/SplitBar.jsx';
 import { apiRequest } from '../api/client.js';
 import { formatINR } from '../utils/currency.js';
 
@@ -99,35 +101,67 @@ export function HomePage() {
       {error && <Alert type="error">{error}</Alert>}
       {message && <Alert type="success">{message}</Alert>}
 
-      {/* Top ledger balance summary */}
+      {/* Hero torn-receipt balance panel */}
       {!loading && (
-        <section className="rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)]">
-          <div className="px-4 py-4">
-            <div className="text-sm text-[var(--ss-muted)]">
-              {toPaySummary.totalPaise > 0 ? 'You owe' : 'All settled up'}
+        <section className="ss-receipt mb-4">
+          <div className="flex items-start justify-between gap-3 px-5 py-5">
+            <div>
+              <div className="text-xs font-medium text-[var(--ss-muted)]">
+                {toPaySummary.totalPaise > 0 ? 'You owe across rooms & friends' : 'Balance'}
+              </div>
+              <div
+                className="font-display mt-1 text-4xl font-extrabold tabular-nums tracking-tight"
+                style={{
+                  color: toPaySummary.totalPaise > 0 ? 'var(--ss-coral)' : 'var(--ss-text)',
+                }}
+              >
+                {formatINR(toPaySummary.totalPaise)}
+              </div>
+              {toPaySummary.totalPaise === 0 && (
+                <div className="mt-1 text-xs font-medium text-[var(--ss-green)]">
+                  All settled up
+                </div>
+              )}
             </div>
-            <div
-              className="mt-0.5 text-3xl font-bold tabular-nums tracking-tight"
+            <span
+              className="rounded-md px-2 py-1 text-[11px] font-semibold"
               style={{
-                color: toPaySummary.totalPaise > 0 ? 'var(--ss-coral)' : 'var(--ss-text)',
+                backgroundColor: 'var(--ss-marigold-soft)',
+                color: 'var(--ss-marigold)',
               }}
             >
-              {formatINR(toPaySummary.totalPaise)}
-            </div>
+              INR ledger
+            </span>
           </div>
 
           {toPaySummary.byPerson.length > 0 && (
-            <ul className="divide-y divide-[var(--ss-border)] border-t border-[var(--ss-border)]">
-              {toPaySummary.byPerson.map((p) => (
-                <li key={p.userId} className="flex items-center justify-between px-4 py-3 text-sm">
-                  <span className="font-medium">{p.name}</span>
-                  <span className="tabular-nums font-semibold" style={{ color: 'var(--ss-coral)' }}>
-                    You owe {formatINR(p.amountPaise)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <>
+              <div className="px-5 pb-3">
+                <SplitBar
+                  segments={toPaySummary.byPerson.map((p, i) => ({
+                    key: p.userId,
+                    value: p.amountPaise,
+                    label: `${p.name}: ${formatINR(p.amountPaise)}`,
+                    color: i % 2 === 0 ? 'var(--ss-coral)' : 'var(--ss-marigold)',
+                  }))}
+                />
+              </div>
+              <ul className="divide-y divide-[var(--ss-border)] border-t border-dashed border-[var(--ss-border)]">
+                {toPaySummary.byPerson.map((p) => (
+                  <li key={p.userId} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+                    <span className="flex items-center gap-2.5 font-medium min-w-0">
+                      <Avatar name={p.name} size="sm" />
+                      <span className="truncate">{p.name}</span>
+                    </span>
+                    <span className="font-display shrink-0 tabular-nums font-bold" style={{ color: 'var(--ss-coral)' }}>
+                      You owe {formatINR(p.amountPaise)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
+          <div className="h-2" />
         </section>
       )}
 

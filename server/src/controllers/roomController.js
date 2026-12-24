@@ -5,6 +5,7 @@ import { Expense } from '../models/Expense.js';
 import { Payment } from '../models/Payment.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { Notification } from '../models/Notification.js';
+import { Friendship } from '../models/Friendship.js';
 import { getUserRoomBalances } from '../utils/balances.js';
 
 function generateJoinCode() {
@@ -207,13 +208,14 @@ export async function getRoomDetails(req, res) {
   if (!room) return res.status(404).json({ error: 'Room not found' });
 
   const memberships = await Membership.find({ roomId })
-    .populate('userId', 'name username upiId contactNumber shareContactNumber isDeleted')
+    .populate('userId', 'publicId name username upiId contactNumber shareContactNumber isDeleted')
     .lean();
 
   const activeMembers = memberships
     .filter((m) => m.status === 'active' && m.userId)
     .map((m) => ({
       id: m.userId._id,
+      publicId: m.userId.isDeleted ? '' : m.userId.publicId || '',
       name: m.userId.isDeleted ? 'Deleted user' : m.userId.name,
       username: m.userId.isDeleted ? 'deleted' : m.userId.username,
       upiId: m.userId.isDeleted ? '' : m.userId.upiId || '',
@@ -221,8 +223,29 @@ export async function getRoomDetails(req, res) {
         !m.userId.isDeleted && m.userId.shareContactNumber ? m.userId.contactNumber || '' : '',
       role: m.role,
       leaveRequest: m.leaveRequest,
+      friendship: { status: 'none', id: null, direction: null },
     }))
     .sort((a, b) => (a.role === b.role ? a.name.localeCompare(b.name) : a.role === 'admin' ? -1 : 1));
+
+  // Attach friendship state relative to the current user (for Room Details friend buttons)
+  const myIdStr = String(req.user._id);
+  const myFriendships = await Friendship.find({
+    $or: [{ requesterId: req.user._id }, { recipientId: req.user._id }],
+  }).lean();
+  const friendshipByOther = new Map();
+  for (const f of myFriendships) {
+    const isRequester = String(f.requesterId) === myIdStr;
+    const otherId = String(isRequester ? f.recipientId : f.requesterId);
+    friendshipByOther.set(otherId, {
+      id: f._id,
+      status: f.status,
+      direction: isRequester ? 'outgoing' : 'incoming',
+    });
+  }
+  for (const member of activeMembers) {
+    const f = friendshipByOther.get(String(member.id));
+    if (f) member.friendship = f;
+  }
 
   const isAdmin = req.membership.role === 'admin';
   const pendingRequests = isAdmin

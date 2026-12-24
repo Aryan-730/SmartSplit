@@ -10,12 +10,22 @@ import { serializeSearchUser, serializeConnectedUser } from '../utils/privacy.js
 import { getUserRoomBalances } from '../utils/balances.js';
 
 export async function searchByExactId(req, res) {
-  const code = String(req.query.code || '').trim().toUpperCase();
-  if (!isValidPublicId(code)) {
-    return res.status(400).json({ error: 'Enter an exact ID like SS-7K4P9Q' });
+  const raw = String(req.query.code || '').trim();
+  if (!raw) {
+    return res.status(400).json({ error: 'Enter an exact username or ID like SS-7K4P9Q' });
   }
 
-  const found = await User.findOne({ publicId: code, isDeleted: false }).lean();
+  let found = null;
+  if (isValidPublicId(raw)) {
+    found = await User.findOne({ publicId: raw.toUpperCase(), isDeleted: false }).lean();
+  } else {
+    const uname = raw.toLowerCase();
+    if (!/^[a-z0-9._-]{3,30}$/.test(uname)) {
+      return res.status(400).json({ error: 'Enter an exact username or ID like SS-7K4P9Q' });
+    }
+    found = await User.findOne({ username: uname, isDeleted: false }).lean();
+  }
+
   if (!found || String(found._id) === String(req.user._id)) {
     return res.json({ user: null });
   }
