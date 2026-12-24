@@ -9,8 +9,23 @@ import roomRoutes from './routes/roomRoutes.js';
 import expenseRoutes from './routes/expenseRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import friendRoutes from './routes/friendRoutes.js';
+import mongoose from 'mongoose';
 
 const app = express();
+
+app.set('trust proxy', 1);
+
+app.use(async (_req, res, next) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      await mongoose.connect(process.env.MONGODB_URI);
+    }
+    next();
+  } catch (err) {
+    console.error('MongoDB connection failed:', err.message);
+    res.status(500).json({ error: 'Database connection failed' });
+  }
+});
 
 app.use(helmet());
 app.use(
