@@ -5,6 +5,7 @@ import { useTheme } from '../context/ThemeContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiRequest } from '../api/client.js';
 import { formatINR } from '../utils/currency.js';
+import { formatShortDateIST } from '../utils/dateIST.js';
 import { BrandWordmark } from './Brand.jsx';
 import { Button } from './ui.jsx';
 
@@ -285,12 +286,7 @@ export function Layout({ title = 'SmartSplit', subtitle = '', children }) {
             ) : (
               <div className="max-h-[60vh] divide-y divide-[var(--ss-border)] overflow-y-auto border-y border-[var(--ss-border)]">
                 {notifications.map((note) => {
-                  const dateStr = note.createdAt
-                    ? new Date(note.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                      })
-                    : '';
+                  const dateStr = note.createdAt ? formatShortDateIST(note.createdAt) : '';
                   const amtStr =
                     note.meta?.amountPaise ? formatINR(note.meta.amountPaise) : '';
                   return (

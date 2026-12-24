@@ -7,6 +7,7 @@ import { Avatar } from '../components/Avatar.jsx';
 import { SplitBar } from '../components/SplitBar.jsx';
 import { apiRequest } from '../api/client.js';
 import { formatINR } from '../utils/currency.js';
+import { formatShortDateIST } from '../utils/dateIST.js';
 
 export function HomePage() {
   const [rooms, setRooms] = useState([]);
@@ -107,7 +108,7 @@ export function HomePage() {
           <div className="flex items-start justify-between gap-3 px-5 py-5">
             <div>
               <div className="text-xs font-medium text-[var(--ss-muted)]">
-                {toPaySummary.totalPaise > 0 ? 'You owe across rooms & friends' : 'Balance'}
+                {toPaySummary.totalPaise > 0 ? 'To pay across rooms & friends' : 'Balance'}
               </div>
               <div
                 className="font-display mt-1 text-4xl font-extrabold tabular-nums tracking-tight"
@@ -154,7 +155,7 @@ export function HomePage() {
                       <span className="truncate">{p.name}</span>
                     </span>
                     <span className="font-display shrink-0 tabular-nums font-bold" style={{ color: 'var(--ss-coral)' }}>
-                      You owe {formatINR(p.amountPaise)}
+                      To Pay {formatINR(p.amountPaise)}
                     </span>
                   </li>
                 ))}
@@ -239,7 +240,7 @@ export function HomePage() {
                   <div className="truncate text-sm font-medium">{room.name}</div>
                   {room.leftAt && (
                     <div className="text-xs text-[var(--ss-muted)]">
-                      Left {new Date(room.leftAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                      Left {formatShortDateIST(room.leftAt)}
                     </div>
                   )}
                 </div>

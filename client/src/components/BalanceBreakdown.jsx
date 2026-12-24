@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatINR } from '../utils/currency.js';
-
-function formatShortDate(value) {
-  if (!value) return '';
-  return new Date(value).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-  });
-}
+import { formatShortDateIST } from '../utils/dateIST.js';
 
 /**
  * Shows itemized expenses and confirmed payments behind a balance.
@@ -40,7 +33,7 @@ export function BalanceBreakdown({ items = [], direction = 'toPay' }) {
       <li key={item.id} className="flex items-start justify-between gap-2 text-[11px] leading-snug">
         <span className="min-w-0 flex-1 text-[var(--ss-muted)]">
           • <span className="font-medium text-[var(--ss-text)]">{item.label || 'Expense'}</span>{' '}
-          <span>{formatShortDate(item.date)}</span>
+          <span>{formatShortDateIST(item.date)}</span>
         </span>
         <span
           className="shrink-0 font-semibold tabular-nums"

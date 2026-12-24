@@ -213,7 +213,7 @@ export function FriendsPage() {
                     ) : net > 0 ? (
                       <Badge tone="green">You get back {formatINR(net)}</Badge>
                     ) : (
-                      <Badge tone="coral">You owe {formatINR(Math.abs(net))}</Badge>
+                      <Badge tone="coral">To Pay {formatINR(Math.abs(net))}</Badge>
                     )}
                   </div>
                 </div>

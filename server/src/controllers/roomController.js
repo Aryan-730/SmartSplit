@@ -572,7 +572,7 @@ export async function leaveRoom(req, res) {
   return res.json({
     left: false,
     leaveRequest: req.membership.leaveRequest,
-    message: 'Leave approval request sent to the member(s) you owe.',
+    message: 'Leave approval request sent to the member(s) to pay.',
   });
 }
 

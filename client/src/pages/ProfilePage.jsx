@@ -6,6 +6,7 @@ import { Card, Input, Button, Badge, Alert } from '../components/ui.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { apiRequest } from '../api/client.js';
+import { formatDateIST } from '../utils/dateIST.js';
 
 export function ProfilePage() {
   const { user, setUser, logout } = useAuth();
@@ -160,13 +161,7 @@ export function ProfilePage() {
     }
   }
 
-  const joinedLabel = user?.createdAt
-    ? new Date(user.createdAt).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })
-    : 'Not added';
+  const joinedLabel = user?.createdAt ? formatDateIST(user.createdAt) : 'Not added';
 
   const initials = (user?.name || '?')
     .split(' ')

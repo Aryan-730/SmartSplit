@@ -5,6 +5,7 @@ import { Notification } from '../models/Notification.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { getMaxPayableAmount } from '../utils/balances.js';
 import { formatINR } from '../utils/money.js';
+import { formatDateKeyIST, formatTimeIST } from '../utils/dateIST.js';
 
 export async function createPayment(req, res) {
   const { roomId } = req.params;
@@ -194,7 +195,6 @@ export async function getRoomHistory(req, res) {
   const items = payments.map((p) => {
     const fromName = p.fromUserId?.name || 'Member';
     const toName = p.toUserId?.name || 'Member';
-    const createdAt = new Date(p.createdAt);
     return {
       id: p._id,
       type: 'payment',
@@ -202,8 +202,8 @@ export async function getRoomHistory(req, res) {
       amountPaise: p.amountPaise,
       method: p.method,
       status: p.status,
-      date: createdAt.toISOString().slice(0, 10),
-      time: createdAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }),
+      date: formatDateKeyIST(p.createdAt),
+      time: formatTimeIST(p.createdAt),
       createdAt: p.createdAt,
       canCancel: p.status === 'pending' && String(p.fromUserId?._id) === String(req.user._id),
     };

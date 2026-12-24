@@ -11,6 +11,7 @@ import { SplitBar } from '../components/SplitBar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiRequest } from '../api/client.js';
 import { formatINR } from '../utils/currency.js';
+import { formatDateIST } from '../utils/dateIST.js';
 
 export function RoomPage() {
   const { roomId } = useParams();
@@ -145,7 +146,7 @@ export function RoomPage() {
 
       {data.myLeaveRequest?.status === 'pending' && (
         <Alert type="warning">
-          Leave request pending approval from the member(s) you owe.
+          Leave request pending approval from the member(s) To Pay.
         </Alert>
       )}
 
@@ -159,7 +160,7 @@ export function RoomPage() {
         </div>
         <div className="grid grid-cols-2 divide-x divide-[var(--ss-border)]">
           <div className="px-4 py-3.5">
-            <div className="text-xs text-[var(--ss-muted)]">You owe</div>
+            <div className="text-xs text-[var(--ss-muted)]">To Pay</div>
             <div className="font-display mt-0.5 text-2xl font-extrabold tabular-nums" style={{ color: 'var(--ss-coral)' }}>
               {formatINR(balances.totalYouOwePaise)}
             </div>
@@ -175,7 +176,7 @@ export function RoomPage() {
           <div className="border-t border-[var(--ss-border)] px-4 py-2.5">
             <SplitBar
               segments={[
-                { key: 'owe', value: balances.totalYouOwePaise, color: 'var(--ss-coral)', label: 'You owe' },
+                { key: 'owe', value: balances.totalYouOwePaise, color: 'var(--ss-coral)', label: 'Pay' },
                 { key: 'get', value: balances.totalOwedToYouPaise, color: 'var(--ss-green)', label: 'You get back' },
               ]}
             />
@@ -224,9 +225,9 @@ export function RoomPage() {
         )}
       </section>
 
-      {/* 3. You owe per member */}
+      {/* 3. To Pay per member */}
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-[var(--ss-muted)]">You owe</h2>
+        <h2 className="text-sm font-semibold text-[var(--ss-muted)]">To Pay</h2>
         {balances.youOwe.length === 0 ? (
           <div className="rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)] px-4 py-3 text-xs text-[var(--ss-muted)]">
             You don&apos;t owe anyone in this room.
@@ -365,13 +366,7 @@ export function RoomPage() {
               <div className="flex items-center justify-between py-2">
                 <dt className="text-[var(--ss-muted)]">Created</dt>
                 <dd className="font-medium">
-                  {data.room.createdAt
-                    ? new Date(data.room.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })
-                    : '—'}
+                  {data.room.createdAt ? formatDateIST(data.room.createdAt) : '—'}
                 </dd>
               </div>
               <div className="flex items-center justify-between py-2">
