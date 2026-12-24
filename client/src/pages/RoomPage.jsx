@@ -148,138 +148,142 @@ export function RoomPage() {
       )}
 
       {/* 1. Summary */}
-      <Card className="space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-[var(--ss-muted)]">Summary</span>
-          <Badge tone="neutral">
-            Total {formatINR(balances.totalRoomSpendPaise)}
-          </Badge>
+      <section className="rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)]">
+        <div className="flex items-center justify-between border-b border-[var(--ss-border)] px-4 py-3">
+          <span className="text-sm text-[var(--ss-muted)]">Total room spend</span>
+          <span className="text-sm font-semibold tabular-nums">
+            {formatINR(balances.totalRoomSpendPaise)}
+          </span>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl p-3" style={{ backgroundColor: 'var(--ss-coral-soft)' }}>
-            <div className="text-[11px] font-semibold" style={{ color: 'var(--ss-coral)' }}>
-              To pay
-            </div>
-            <div className="text-lg font-extrabold tabular-nums" style={{ color: 'var(--ss-coral)' }}>
+        <div className="grid grid-cols-2 divide-x divide-[var(--ss-border)]">
+          <div className="px-4 py-3.5">
+            <div className="text-xs text-[var(--ss-muted)]">You owe</div>
+            <div className="mt-0.5 text-2xl font-bold tabular-nums" style={{ color: 'var(--ss-coral)' }}>
               {formatINR(balances.totalYouOwePaise)}
             </div>
           </div>
-          <div className="rounded-xl p-3" style={{ backgroundColor: 'var(--ss-green-soft)' }}>
-            <div className="text-[11px] font-semibold" style={{ color: 'var(--ss-green)' }}>
-              To get
-            </div>
-            <div className="text-lg font-extrabold tabular-nums" style={{ color: 'var(--ss-green)' }}>
+          <div className="px-4 py-3.5">
+            <div className="text-xs text-[var(--ss-muted)]">You get back</div>
+            <div className="mt-0.5 text-2xl font-bold tabular-nums" style={{ color: 'var(--ss-green)' }}>
               {formatINR(balances.totalOwedToYouPaise)}
             </div>
           </div>
         </div>
-      </Card>
+      </section>
 
       {/* 2. Confirm payments */}
       <section className="space-y-2">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ss-amber)]">
+        <h2 className="text-sm font-semibold text-[var(--ss-muted)]">
           Confirm payments ({awaitingConfirmation.length})
         </h2>
         {awaitingConfirmation.length === 0 ? (
-          <Card className="text-xs text-[var(--ss-muted)]">Nothing to confirm.</Card>
+          <div className="rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)] px-4 py-3 text-xs text-[var(--ss-muted)]">
+            Nothing to confirm.
+          </div>
         ) : (
-          awaitingConfirmation.map((p) => (
-            <Card key={p.id} className="space-y-2.5">
-              <div className="flex justify-between gap-2">
-                <span className="text-sm font-semibold">
-                  {p.fromName} paid you {formatINR(p.amountPaise)}
-                </span>
-                <Badge tone="amber">Pending</Badge>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="success"
-                  className="text-xs"
-                  onClick={() => memberAction(`/api/rooms/${roomId}/payments/${p.id}/confirm`)}
-                >
-                  Confirm
-                </Button>
-                <Button
-                  variant="danger"
-                  className="text-xs"
-                  onClick={() => memberAction(`/api/rooms/${roomId}/payments/${p.id}/dispute`)}
-                >
-                  Dispute
-                </Button>
-              </div>
-            </Card>
-          ))
+          <ul className="divide-y divide-[var(--ss-border)] overflow-hidden rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)]">
+            {awaitingConfirmation.map((p) => (
+              <li key={p.id} className="space-y-2.5 px-4 py-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">
+                    {p.fromName} paid you <span className="font-bold tabular-nums">{formatINR(p.amountPaise)}</span>
+                  </span>
+                  <Badge tone="amber">Pending</Badge>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="success"
+                    className="text-xs"
+                    onClick={() => memberAction(`/api/rooms/${roomId}/payments/${p.id}/confirm`)}
+                  >
+                    Confirm
+                  </Button>
+                  <Button
+                    variant="danger"
+                    className="text-xs"
+                    onClick={() => memberAction(`/api/rooms/${roomId}/payments/${p.id}/dispute`)}
+                  >
+                    Dispute
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 
-      {/* 3. To pay per member */}
+      {/* 3. You owe per member */}
       <section className="space-y-2">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ss-coral)]">
-          To pay
-        </h2>
+        <h2 className="text-sm font-semibold text-[var(--ss-muted)]">You owe</h2>
         {balances.youOwe.length === 0 ? (
-          <Card className="text-xs text-[var(--ss-muted)]">You don&apos;t owe anyone in this room.</Card>
+          <div className="rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)] px-4 py-3 text-xs text-[var(--ss-muted)]">
+            You don&apos;t owe anyone in this room.
+          </div>
         ) : (
-          balances.youOwe.map((m) => (
-            <Card key={m.userId} className="space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <div className="text-sm font-semibold">{m.name}</div>
-                  <div className="text-lg font-extrabold tabular-nums text-[var(--ss-coral)]">
-                    {formatINR(m.amountPaise)}
-                  </div>
-                  {m.upiId && (
-                    <div className="text-[11px] font-mono text-[var(--ss-muted)]">
-                      UPI: {m.upiId}
+          <ul className="divide-y divide-[var(--ss-border)] overflow-hidden rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)]">
+            {balances.youOwe.map((m) => (
+              <li key={m.userId} className="space-y-1 px-4 py-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-medium">{m.name}</div>
+                    <div className="text-xl font-bold tabular-nums" style={{ color: 'var(--ss-coral)' }}>
+                      {formatINR(m.amountPaise)}
                     </div>
-                  )}
+                    {m.upiId && (
+                      <div className="text-xs font-mono text-[var(--ss-muted)]">
+                        UPI: {m.upiId}
+                      </div>
+                    )}
+                  </div>
+                  <Button
+                    className="px-3 text-xs shrink-0"
+                    disabled={m.maxPayablePaise <= 0}
+                    onClick={() => setPayTarget(m)}
+                  >
+                    Paid to {m.name}
+                  </Button>
                 </div>
-                <Button
-                  className="px-3 text-xs shrink-0"
-                  disabled={m.maxPayablePaise <= 0}
-                  onClick={() => setPayTarget(m)}
-                >
-                  Paid to {m.name}
-                </Button>
-              </div>
-              <BalanceBreakdown items={m.items} direction="toPay" />
-            </Card>
-          ))
+                <BalanceBreakdown items={m.items} direction="toPay" />
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 
-      {/* 4. To get per member */}
+      {/* 4. You get back per member */}
       <section className="space-y-2">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ss-green)]">
-          To get
-        </h2>
+        <h2 className="text-sm font-semibold text-[var(--ss-muted)]">You get back</h2>
         {balances.owedToYou.length === 0 ? (
-          <Card className="text-xs text-[var(--ss-muted)]">No money to get right now.</Card>
+          <div className="rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)] px-4 py-3 text-xs text-[var(--ss-muted)]">
+            No money to get right now.
+          </div>
         ) : (
-          balances.owedToYou.map((m) => (
-            <Card key={m.userId} className="space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <div className="text-sm font-semibold">{m.name}</div>
-                  <div className="text-lg font-extrabold tabular-nums text-[var(--ss-green)]">
-                    {formatINR(m.amountPaise)}
+          <ul className="divide-y divide-[var(--ss-border)] overflow-hidden rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)]">
+            {balances.owedToYou.map((m) => (
+              <li key={m.userId} className="space-y-1 px-4 py-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-medium">{m.name}</div>
+                    <div className="text-xl font-bold tabular-nums" style={{ color: 'var(--ss-green)' }}>
+                      {formatINR(m.amountPaise)}
+                    </div>
                   </div>
+                  <Button
+                    variant="secondary"
+                    className="px-3 text-xs shrink-0"
+                    onClick={() =>
+                      memberAction(`/api/rooms/${roomId}/payments/remind`, 'POST', {
+                        toUserId: m.userId,
+                      })
+                    }
+                  >
+                    Remind
+                  </Button>
                 </div>
-                <Button
-                  variant="secondary"
-                  className="px-3 text-xs shrink-0"
-                  onClick={() =>
-                    memberAction(`/api/rooms/${roomId}/payments/remind`, 'POST', {
-                      toUserId: m.userId,
-                    })
-                  }
-                >
-                  Remind
-                </Button>
-              </div>
-              <BalanceBreakdown items={m.items} direction="toGet" />
-            </Card>
-          ))
+                <BalanceBreakdown items={m.items} direction="toGet" />
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

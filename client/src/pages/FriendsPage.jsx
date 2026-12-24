@@ -142,7 +142,7 @@ export function FriendsPage() {
       {/* Incoming Requests */}
       {data.incomingRequests.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ss-amber)]">
+          <h2 className="text-sm font-semibold text-[var(--ss-muted)]">
             Incoming requests ({data.incomingRequests.length})
           </h2>
           {data.incomingRequests.map((req) => (
@@ -174,7 +174,7 @@ export function FriendsPage() {
 
       {/* Friends List with Balances */}
       <section className="space-y-2">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ss-muted)]">
+        <h2 className="text-sm font-semibold text-[var(--ss-muted)]">
           Your friends ({data.friends.length})
         </h2>
         {loading ? (
@@ -207,9 +207,9 @@ export function FriendsPage() {
                     {net === 0 ? (
                       <Badge tone="neutral">Settled</Badge>
                     ) : net > 0 ? (
-                      <Badge tone="green">Owes you {formatINR(net)}</Badge>
+                      <Badge tone="green">You get back {formatINR(net)}</Badge>
                     ) : (
-                      <Badge tone="coral">To pay {formatINR(Math.abs(net))}</Badge>
+                      <Badge tone="coral">You owe {formatINR(Math.abs(net))}</Badge>
                     )}
                   </div>
                 </div>
@@ -245,7 +245,7 @@ export function FriendsPage() {
       {/* Outgoing Requests */}
       {data.outgoingRequests.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ss-muted)]">
+          <h2 className="text-sm font-semibold text-[var(--ss-muted)]">
             Sent requests ({data.outgoingRequests.length})
           </h2>
           {data.outgoingRequests.map((req) => (

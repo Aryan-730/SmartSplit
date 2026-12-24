@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Copy, Share2, Trash2, Pencil, MailCheck, KeyRound } from 'lucide-react';
+import { Copy, Share2, Trash2, Pencil, MailCheck, KeyRound, Moon, Sun, LogOut } from 'lucide-react';
 import { Layout } from '../components/Layout.jsx';
 import { Card, Input, Button, Badge, Alert } from '../components/ui.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useTheme } from '../context/ThemeContext.jsx';
 import { apiRequest } from '../api/client.js';
 
 export function ProfilePage() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, logout } = useAuth();
+  const { dark, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const [editing, setEditing] = useState(false);
   const [counts, setCounts] = useState({ rooms: 0, friends: 0 });
@@ -347,7 +350,18 @@ export function ProfilePage() {
           {/* Right column: Password reset & Account deletion */}
           <div className="space-y-4">
             <Card className="space-y-2.5">
-              <div className="text-sm font-bold">Change password</div>
+              <div className="text-sm font-semibold">Appearance</div>
+              <Button variant="secondary" className="w-full justify-between" onClick={toggleTheme}>
+                <span className="flex items-center gap-2">
+                  {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                  {dark ? 'Dark theme' : 'Light theme'}
+                </span>
+                <span className="text-xs text-[var(--ss-muted)]">Switch</span>
+              </Button>
+            </Card>
+
+            <Card className="space-y-2.5">
+              <div className="text-sm font-semibold">Change password</div>
               <p className="text-xs text-[var(--ss-muted)]">
                 We will email a one-time reset link (valid for 15 minutes) to your registered email address.
               </p>
@@ -363,7 +377,17 @@ export function ProfilePage() {
             </Card>
 
             <Card className="space-y-2.5">
-              <div className="text-sm font-bold text-[var(--ss-coral)]">Delete Account</div>
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => setShowLogoutConfirm(true)}
+              >
+                <LogOut className="h-4 w-4" /> Log out
+              </Button>
+            </Card>
+
+            <Card className="space-y-2.5">
+              <div className="text-sm font-semibold text-[var(--ss-coral)]">Delete account</div>
               <p className="text-xs text-[var(--ss-muted)]">
                 Removes your personal details while keeping shared expense history under &quot;Deleted user&quot;. Blocked while dues are unpaid.
               </p>
@@ -371,6 +395,31 @@ export function ProfilePage() {
                 <Trash2 className="h-4 w-4" /> Delete account
               </Button>
             </Card>
+          </div>
+        </div>
+      )}
+
+      {showLogoutConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={(e) => e.target === e.currentTarget && setShowLogoutConfirm(false)}
+        >
+          <div className="w-full max-w-xs space-y-4 rounded-2xl border border-[var(--ss-border)] bg-[var(--ss-card)] p-5">
+            <h2 className="text-base font-semibold">Log out of SmartSplit?</h2>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button variant="secondary" onClick={() => setShowLogoutConfirm(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                onClick={async () => {
+                  setShowLogoutConfirm(false);
+                  await logout();
+                }}
+              >
+                Log out
+              </Button>
+            </div>
           </div>
         </div>
       )}

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, ChevronRight, Plus, KeyRound, X } from 'lucide-react';
+import { ChevronRight, Plus, KeyRound, X } from 'lucide-react';
 import { Layout } from '../components/Layout.jsx';
-import { Card, Button, Input, Alert, Badge } from '../components/ui.jsx';
+import { Button, Input, Alert, Badge } from '../components/ui.jsx';
 import { apiRequest } from '../api/client.js';
 import { formatINR } from '../utils/currency.js';
 
@@ -49,7 +49,7 @@ export function HomePage() {
       const payload = { name: roomName };
       if (customCode.trim()) payload.joinCode = customCode.trim().toUpperCase();
       const data = await apiRequest('/api/rooms', { method: 'POST', body: payload });
-      setMessage(`Room "${data.room.name}" created! Join code: ${data.room.joinCode}`);
+      setMessage(`Room "${data.room.name}" created. Join code: ${data.room.joinCode}`);
       setRoomName('');
       setCustomCode('');
       setSheet(null);
@@ -95,138 +95,132 @@ export function HomePage() {
   }
 
   return (
-    <Layout title="My Rooms" subtitle="SmartSplit • INR">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
-        <div className="space-y-4">
-          {/* To pay total across rooms & friend splits */}
-          {!loading && (
-            <Card className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--ss-coral)]">
-                  To pay
-                </span>
-                <span className="text-lg font-extrabold tabular-nums text-[var(--ss-coral)]">
-                  {formatINR(toPaySummary.totalPaise)}
-                </span>
-              </div>
-              {toPaySummary.byPerson.length === 0 ? (
-                <p className="text-xs text-[var(--ss-muted)]">All settled up across rooms and friends.</p>
-              ) : (
-                <div className="space-y-1.5 border-t border-[var(--ss-border)] pt-2">
-                  {toPaySummary.byPerson.map((p) => (
-                    <div key={p.userId} className="flex items-center justify-between text-xs">
-                      <span className="font-medium">{p.name}</span>
-                      <span className="font-bold tabular-nums text-[var(--ss-coral)]">
-                        {formatINR(p.amountPaise)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card>
-          )}
+    <Layout title="Rooms">
+      {error && <Alert type="error">{error}</Alert>}
+      {message && <Alert type="success">{message}</Alert>}
 
-          {/* Top Notification Button with count badge */}
-          <button
-            onClick={() => setSheet('notifications')}
-            className="ss-card ss-tap ss-card-interactive flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left"
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--ss-amber-soft)] text-[var(--ss-amber)]">
-                <Bell className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="text-sm font-bold">Pending confirmations</div>
-                <div className="text-xs text-[var(--ss-muted)]">
-                  {pending.length === 0
-                    ? 'All caught up'
-                    : `${pending.length} payment${pending.length > 1 ? 's' : ''} awaiting you`}
-                </div>
-              </div>
+      {/* Top ledger balance summary */}
+      {!loading && (
+        <section className="rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)]">
+          <div className="px-4 py-4">
+            <div className="text-sm text-[var(--ss-muted)]">
+              {toPaySummary.totalPaise > 0 ? 'You owe' : 'All settled up'}
             </div>
-            <span
-              className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full px-2 text-xs font-bold text-white"
+            <div
+              className="mt-0.5 text-3xl font-bold tabular-nums tracking-tight"
               style={{
-                backgroundColor: pending.length > 0 ? 'var(--ss-amber)' : 'var(--ss-muted)',
+                color: toPaySummary.totalPaise > 0 ? 'var(--ss-coral)' : 'var(--ss-text)',
               }}
             >
-              {pending.length}
-            </span>
-          </button>
-
-          {error && <Alert type="error">{error}</Alert>}
-          {message && <Alert type="success">{message}</Alert>}
-
-          {/* Action Buttons */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <Button onClick={() => setSheet('create')}>
-              <Plus className="h-4 w-4" /> Create room
-            </Button>
-            <Button variant="secondary" onClick={() => setSheet('join')}>
-              <KeyRound className="h-4 w-4" /> Join with code
-            </Button>
-          </div>
-        </div>
-
-        {/* Room Cards — show ONLY room name and member count */}
-        <div className="space-y-2.5">
-          {loading ? (
-            <div className="space-y-2.5">
-              {[1, 2].map((i) => (
-                <div key={i} className="h-20 animate-pulse rounded-2xl bg-[var(--ss-surface)]" />
-              ))}
+              {formatINR(toPaySummary.totalPaise)}
             </div>
-          ) : rooms.length === 0 ? (
-            <Card className="py-8 text-center space-y-2">
-              <div className="text-sm font-semibold">No rooms yet</div>
-              <p className="text-xs text-[var(--ss-muted)]">
-                Create a room for your flat or trip, or join one using a secret code.
-              </p>
-            </Card>
-          ) : (
-            rooms.map((room) => (
-              <Link key={room.id} to={`/rooms/${room.id}`} className="block rounded-2xl focus-visible:outline-none">
-                <Card className="ss-tap ss-card-interactive flex items-center justify-between">
-                  <div>
-                    <div className="text-base font-bold">{room.name}</div>
-                    <div className="mt-0.5 text-xs text-[var(--ss-muted)]">
+          </div>
+
+          {toPaySummary.byPerson.length > 0 && (
+            <ul className="divide-y divide-[var(--ss-border)] border-t border-[var(--ss-border)]">
+              {toPaySummary.byPerson.map((p) => (
+                <li key={p.userId} className="flex items-center justify-between px-4 py-3 text-sm">
+                  <span className="font-medium">{p.name}</span>
+                  <span className="tabular-nums font-semibold" style={{ color: 'var(--ss-coral)' }}>
+                    You owe {formatINR(p.amountPaise)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {/* Pending confirmations — shown ONLY when there are any */}
+      {pending.length > 0 && (
+        <button
+          onClick={() => setSheet('notifications')}
+          className="ss-tap ss-row-interactive flex w-full items-center justify-between rounded-xl border border-[var(--ss-border)] px-4 py-3 text-left"
+          style={{ backgroundColor: 'var(--ss-amber-soft)' }}
+        >
+          <div>
+            <div className="text-sm font-semibold" style={{ color: 'var(--ss-amber)' }}>
+              Pending confirmations ({pending.length})
+            </div>
+            <div className="text-xs text-[var(--ss-muted)]">
+              Tap to review payments waiting for you
+            </div>
+          </div>
+          <ChevronRight className="h-5 w-5" style={{ color: 'var(--ss-amber)' }} />
+        </button>
+      )}
+
+      {/* Primary + Secondary actions */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <Button onClick={() => setSheet('create')}>
+          <Plus className="h-4 w-4" /> Create room
+        </Button>
+        <Button variant="secondary" onClick={() => setSheet('join')}>
+          <KeyRound className="h-4 w-4" /> Join with code
+        </Button>
+      </div>
+
+      {/* My rooms — rows with dividers */}
+      <section className="space-y-2">
+        <h2 className="text-sm font-semibold text-[var(--ss-muted)]">Your rooms</h2>
+        {loading ? (
+          <div className="h-28 animate-pulse rounded-xl bg-[var(--ss-surface)]" />
+        ) : rooms.length === 0 ? (
+          <div className="rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)] px-4 py-8 text-center">
+            <div className="text-sm font-medium">No rooms yet</div>
+            <p className="mt-1 text-xs text-[var(--ss-muted)]">
+              Create a room for your flat or trip, or join one with a code.
+            </p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-[var(--ss-border)] overflow-hidden rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)]">
+            {rooms.map((room) => (
+              <li key={room.id}>
+                <Link
+                  to={`/rooms/${room.id}`}
+                  className="ss-tap ss-row-interactive flex items-center justify-between px-4 py-3.5"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-base font-medium">{room.name}</div>
+                    <div className="text-xs text-[var(--ss-muted)]">
                       {room.memberCount} {room.memberCount === 1 ? 'member' : 'members'}
                     </div>
                   </div>
-                  <ChevronRight className="h-5 w-5 text-[var(--ss-muted)]" />
-                </Card>
-              </Link>
-            ))
-          )}
+                  <ChevronRight className="h-5 w-5 shrink-0 text-[var(--ss-muted)]" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-          {leftRooms.length > 0 && (
-            <div className="space-y-2 pt-3">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ss-muted)]">
-                Left rooms
-              </h2>
-              {leftRooms.map((room) => (
-                <Card key={room.id} className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-bold">{room.name}</div>
-                    {room.leftAt && (
-                      <div className="text-[11px] text-[var(--ss-muted)]">
-                        Left {new Date(room.leftAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                      </div>
-                    )}
-                  </div>
-                  <Button
-                    variant="secondary"
-                    className="px-3 text-xs shrink-0"
-                    onClick={() => handleRejoin(room.id)}
-                  >
-                    Rejoin
-                  </Button>
-                </Card>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      {/* Left rooms — rows with dividers */}
+      {leftRooms.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-[var(--ss-muted)]">Left rooms</h2>
+          <ul className="divide-y divide-[var(--ss-border)] overflow-hidden rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)]">
+            {leftRooms.map((room) => (
+              <li key={room.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium">{room.name}</div>
+                  {room.leftAt && (
+                    <div className="text-xs text-[var(--ss-muted)]">
+                      Left {new Date(room.leftAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                    </div>
+                  )}
+                </div>
+                <Button
+                  variant="secondary"
+                  className="shrink-0 px-3 text-xs"
+                  onClick={() => handleRejoin(room.id)}
+                >
+                  Rejoin
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Sheets */}
       {sheet && (
@@ -234,19 +228,19 @@ export function HomePage() {
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
           onClick={(e) => e.target === e.currentTarget && setSheet(null)}
         >
-          <div className="w-full max-w-md space-y-4 rounded-t-3xl border border-[var(--ss-border)] bg-[var(--ss-card)] p-5 shadow-2xl sm:rounded-3xl">
+          <div className="w-full max-w-md space-y-4 rounded-t-2xl border border-[var(--ss-border)] bg-[var(--ss-card)] p-5 sm:rounded-2xl">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">
+              <h2 className="text-base font-semibold">
                 {sheet === 'create'
                   ? 'Create room'
                   : sheet === 'join'
                   ? 'Join with code'
-                  : `Pending Confirmations (${pending.length})`}
+                  : `Pending confirmations (${pending.length})`}
               </h2>
               <button
                 onClick={() => setSheet(null)}
                 aria-label="Close"
-                className="ss-tap flex items-center justify-center rounded-xl bg-[var(--ss-surface)]"
+                className="ss-icon-btn"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -257,7 +251,7 @@ export function HomePage() {
                 <Input
                   label="Room name"
                   required
-                  placeholder="e.g., Flat 302"
+                  placeholder="Flat 302"
                   value={roomName}
                   onChange={(e) => setRoomName(e.target.value)}
                 />
@@ -278,7 +272,7 @@ export function HomePage() {
                 <Input
                   label="Secret join code"
                   required
-                  placeholder="e.g., FLAT302"
+                  placeholder="FLAT302"
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 />
@@ -292,37 +286,30 @@ export function HomePage() {
             )}
 
             {sheet === 'notifications' && (
-              <div className="space-y-2.5 max-h-[60vh] overflow-y-auto">
-                {pending.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-[var(--ss-muted)]">
-                    No payments awaiting your confirmation.
-                  </p>
-                ) : (
-                  pending.map((p) => (
+              <ul className="max-h-[60vh] divide-y divide-[var(--ss-border)] overflow-y-auto border-y border-[var(--ss-border)]">
+                {pending.map((p) => (
+                  <li key={p.id}>
                     <Link
-                      key={p.id}
                       to={`/rooms/${p.roomId}`}
                       onClick={() => setSheet(null)}
-                      className="block rounded-2xl border border-[var(--ss-border)] bg-[var(--ss-bg)] p-3.5"
+                      className="ss-row-interactive flex items-center justify-between gap-3 py-3"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-sm font-semibold">
-                            {p.fromUser?.name} paid you{' '}
-                            <span className="tabular-nums font-bold">
-                              {formatINR(p.amountPaise)}
-                            </span>
-                          </div>
-                          <div className="text-xs text-[var(--ss-muted)]">
-                            {p.roomName} • {p.method.toUpperCase()}
-                          </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium">
+                          {p.fromUser?.name} paid you{' '}
+                          <span className="tabular-nums font-semibold">
+                            {formatINR(p.amountPaise)}
+                          </span>
                         </div>
-                        <Badge tone="amber">Pending</Badge>
+                        <div className="text-xs text-[var(--ss-muted)]">
+                          {p.roomName} · {p.method.toUpperCase()}
+                        </div>
                       </div>
+                      <Badge tone="amber">Pending</Badge>
                     </Link>
-                  ))
-                )}
-              </div>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         </div>

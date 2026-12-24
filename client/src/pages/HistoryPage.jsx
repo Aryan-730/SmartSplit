@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Layout } from '../components/Layout.jsx';
-import { Card, Badge, Button, Alert } from '../components/ui.jsx';
+import { Badge, Button, Alert } from '../components/ui.jsx';
 import { apiRequest } from '../api/client.js';
 
 const STATUS_TONE = {
@@ -51,55 +51,53 @@ export function HistoryPage() {
   }, {});
 
   return (
-    <Layout title="Transaction History" subtitle="All room payments">
+    <Layout title="History" subtitle="All room payments">
       <Link
         to={`/rooms/${roomId}`}
-        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ss-primary)]"
+        className="inline-flex items-center gap-1 text-sm font-medium text-[var(--ss-primary)]"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to Room
+        <ArrowLeft className="h-4 w-4" /> Back to room
       </Link>
 
       {error && <Alert type="error">{error}</Alert>}
 
       {loading ? (
-        <div className="space-y-2.5">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-16 animate-pulse rounded-2xl bg-[var(--ss-surface)]" />
-          ))}
-        </div>
+        <div className="h-28 animate-pulse rounded-xl bg-[var(--ss-surface)]" />
       ) : items.length === 0 ? (
-        <Card className="py-8 text-center text-xs text-[var(--ss-muted)]">
+        <div className="rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)] px-4 py-8 text-center text-sm text-[var(--ss-muted)]">
           No payments recorded yet.
-        </Card>
+        </div>
       ) : (
         Object.entries(grouped).map(([date, list]) => (
-          <div key={date} className="space-y-2">
-            <h2 className="text-xs font-bold text-[var(--ss-muted)]">{date}</h2>
-            {list.map((it) => (
-              <Card key={it.id} className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold">{it.text}</div>
-                  <div className="text-xs text-[var(--ss-muted)]">
-                    {it.time} • {it.method.toUpperCase()}
+          <section key={date} className="space-y-2">
+            <h2 className="text-sm font-semibold text-[var(--ss-muted)]">{date}</h2>
+            <ul className="divide-y divide-[var(--ss-border)] overflow-hidden rounded-xl border border-[var(--ss-border)] bg-[var(--ss-card)]">
+              {list.map((it) => (
+                <li key={it.id} className="flex items-center justify-between gap-3 px-4 py-3.5">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium">{it.text}</div>
+                    <div className="text-xs text-[var(--ss-muted)]">
+                      {it.time} · {it.method.toUpperCase()}
+                    </div>
                   </div>
-                </div>
-                <div className="flex flex-col items-end gap-1.5 shrink-0">
-                  <Badge tone={STATUS_TONE[it.status] || 'neutral'}>
-                    {it.status.charAt(0).toUpperCase() + it.status.slice(1)}
-                  </Badge>
-                  {it.canCancel && (
-                    <Button
-                      variant="ghost"
-                      className="min-h-[32px] px-2 text-[11px] text-[var(--ss-coral)]"
-                      onClick={() => handleCancel(it.id)}
-                    >
-                      Cancel
-                    </Button>
-                  )}
-                </div>
-              </Card>
-            ))}
-          </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <Badge tone={STATUS_TONE[it.status] || 'neutral'}>
+                      {it.status.charAt(0).toUpperCase() + it.status.slice(1)}
+                    </Badge>
+                    {it.canCancel && (
+                      <Button
+                        variant="ghost"
+                        className="min-h-[36px] px-2 text-xs text-[var(--ss-coral)]"
+                        onClick={() => handleCancel(it.id)}
+                      >
+                        Cancel
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))
       )}
     </Layout>

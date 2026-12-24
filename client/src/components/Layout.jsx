@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Home, Moon, Sun, User, LogOut, Users, X } from 'lucide-react';
+import { Bell, Home, Users, User, Moon, Sun, LogOut, X } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { apiRequest } from '../api/client.js';
@@ -12,7 +12,7 @@ function formatBadge(count) {
   return count > 9 ? '9+' : String(count);
 }
 
-export function Layout({ title = 'SmartSplit', subtitle = 'Split bills in INR', children }) {
+export function Layout({ title = 'SmartSplit', subtitle = '', children }) {
   const { dark, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
   const location = useLocation();
@@ -89,105 +89,162 @@ export function Layout({ title = 'SmartSplit', subtitle = 'Split bills in INR', 
     await logout();
   }
 
-  const isHome = location.pathname === '/';
+  const isRooms = location.pathname === '/' || location.pathname.startsWith('/rooms/');
   const isFriends = location.pathname === '/friends';
   const isProfile = location.pathname === '/profile';
   const friendBadge = formatBadge(friendReqCount);
   const bellBadge = formatBadge(unreadCount);
 
-  return (
-    <div className="min-h-screen overflow-x-hidden bg-[var(--ss-bg)] text-[var(--ss-text)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--ss-border)] bg-[var(--ss-card)]">
-        <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-3 py-2.5 sm:px-4 lg:max-w-[1100px] lg:px-6">
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-bold sm:text-base">{title}</div>
-            <div className="truncate text-[11px] text-[var(--ss-muted)] sm:text-xs">{subtitle}</div>
-          </div>
+  const navItems = [
+    { to: '/', label: 'Rooms', icon: Home, active: isRooms, badge: null },
+    { to: '/friends', label: 'Friends', icon: Users, active: isFriends, badge: friendBadge },
+    { to: '/profile', label: 'Profile', icon: User, active: isProfile, badge: null },
+  ];
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            {user && (
-              <Link
-                to="/"
-                aria-label="Home (My Rooms)"
-                aria-current={isHome ? 'page' : undefined}
-                className={`ss-icon-btn ${isHome ? 'ss-icon-btn-active' : ''}`}
-              >
-                <Home className="h-5 w-5" />
-              </Link>
-            )}
-
-            {user && (
-              <Link
-                to="/friends"
-                aria-label="Friends"
-                aria-current={isFriends ? 'page' : undefined}
-                className={`ss-icon-btn relative ${isFriends ? 'ss-icon-btn-active' : ''}`}
-              >
-                <Users className="h-5 w-5" />
-                {friendBadge && (
-                  <span
-                    className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
-                    style={{ backgroundColor: 'var(--ss-coral)' }}
-                  >
-                    {friendBadge}
-                  </span>
-                )}
-              </Link>
-            )}
-
-            {user && (
-              <button
-                onClick={() => {
-                  setShowNotifications(true);
-                  refreshBadges();
-                }}
-                aria-label="Notifications"
-                className="ss-icon-btn relative"
-              >
-                <Bell className="h-5 w-5" />
-                {bellBadge && (
-                  <span
-                    className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
-                    style={{ backgroundColor: 'var(--ss-amber)' }}
-                  >
-                    {bellBadge}
-                  </span>
-                )}
-              </button>
-            )}
-
+  // Unauthenticated pages: clean single-column layout without sidebar or bottom tabs
+  if (!user) {
+    return (
+      <div className="min-h-screen overflow-x-hidden bg-[var(--ss-bg)] text-[var(--ss-text)]">
+        <header className="border-b border-[var(--ss-border)] bg-[var(--ss-card)]">
+          <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-3">
+            <div className="min-w-0">
+              <div className="truncate text-base font-semibold">{title}</div>
+              {subtitle && <div className="truncate text-xs text-[var(--ss-muted)]">{subtitle}</div>}
+            </div>
             <button
               onClick={toggleTheme}
               aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="ss-icon-btn"
+              className="ss-icon-btn shrink-0"
             >
               {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
-
-            {user && (
-              <>
-                <Link
-                  to="/profile"
-                  aria-label="Profile"
-                  aria-current={isProfile ? 'page' : undefined}
-                  className={`ss-icon-btn ${isProfile ? 'ss-icon-btn-active' : ''}`}
-                >
-                  <User className="h-5 w-5" />
-                </Link>
-                <button
-                  onClick={() => setShowLogoutConfirm(true)}
-                  aria-label="Log out"
-                  className="ss-icon-btn"
-                >
-                  <LogOut className="h-5 w-5" />
-                </button>
-              </>
-            )}
           </div>
-        </div>
-      </header>
+        </header>
+        <main className="mx-auto max-w-md space-y-4 px-4 py-6">{children}</main>
+      </div>
+    );
+  }
 
-      <main className="mx-auto max-w-md space-y-4 px-4 py-5 lg:max-w-[1100px] lg:px-6">{children}</main>
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-[var(--ss-bg)] text-[var(--ss-text)] lg:flex">
+      {/* Desktop slim left sidebar */}
+      <aside className="hidden lg:flex lg:w-[220px] lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--ss-border)] lg:bg-[var(--ss-card)] lg:sticky lg:top-0 lg:h-screen">
+        <div className="border-b border-[var(--ss-border)] px-5 py-4">
+          <div className="text-base font-bold tracking-tight text-[var(--ss-primary)]">SmartSplit</div>
+          <div className="text-xs text-[var(--ss-muted)]">Shared ledger</div>
+        </div>
+        <nav className="flex-1 space-y-1 p-3" aria-label="Main navigation">
+          {navItems.map(({ to, label, icon: Icon, active, badge }) => (
+            <Link
+              key={to}
+              to={to}
+              aria-current={active ? 'page' : undefined}
+              className="ss-tap ss-interactive flex items-center justify-between rounded-lg px-3 text-sm font-medium"
+              style={{
+                backgroundColor: active ? 'var(--ss-primary-soft)' : 'transparent',
+                color: active ? 'var(--ss-primary)' : 'var(--ss-text)',
+              }}
+            >
+              <span className="flex items-center gap-3">
+                <Icon className="h-5 w-5" />
+                <span>{label}</span>
+              </span>
+              {badge && (
+                <span
+                  className="flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white"
+                  style={{ backgroundColor: 'var(--ss-coral)' }}
+                >
+                  {badge}
+                </span>
+              )}
+            </Link>
+          ))}
+        </nav>
+        <div className="space-y-1 border-t border-[var(--ss-border)] p-3">
+          <button
+            onClick={toggleTheme}
+            className="ss-tap ss-interactive flex w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-[var(--ss-text)] hover:bg-[var(--ss-surface)]"
+          >
+            {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            <span>{dark ? 'Light theme' : 'Dark theme'}</span>
+          </button>
+          <button
+            onClick={() => setShowLogoutConfirm(true)}
+            className="ss-tap ss-interactive flex w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-[var(--ss-coral)] hover:bg-[var(--ss-coral-soft)]"
+          >
+            <LogOut className="h-5 w-5" />
+            <span>Log out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Clean header: title + notifications bell only */}
+        <header className="sticky top-0 z-30 border-b border-[var(--ss-border)] bg-[var(--ss-card)]">
+          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5 lg:px-8">
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-lg font-semibold leading-tight">{title}</h1>
+              {subtitle && (
+                <div className="truncate text-xs text-[var(--ss-muted)]">{subtitle}</div>
+              )}
+            </div>
+            <button
+              onClick={() => {
+                setShowNotifications(true);
+                refreshBadges();
+              }}
+              aria-label="Notifications"
+              className="ss-icon-btn relative shrink-0"
+            >
+              <Bell className="h-5 w-5" />
+              {bellBadge && (
+                <span
+                  className="absolute right-0.5 top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
+                  style={{ backgroundColor: 'var(--ss-coral)' }}
+                >
+                  {bellBadge}
+                </span>
+              )}
+            </button>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-3xl flex-1 space-y-5 px-4 pb-24 pt-5 lg:px-8 lg:pb-10">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile bottom tab bar */}
+      <nav
+        aria-label="Bottom navigation"
+        className="ss-safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[var(--ss-border)] bg-[var(--ss-card)] lg:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-3">
+          {navItems.map(({ to, label, icon: Icon, active, badge }) => (
+            <Link
+              key={to}
+              to={to}
+              aria-current={active ? 'page' : undefined}
+              className="ss-tap ss-interactive relative flex flex-col items-center justify-center gap-0.5 py-2 text-xs font-medium"
+              style={{ color: active ? 'var(--ss-primary)' : 'var(--ss-muted)' }}
+            >
+              <span className="relative">
+                <Icon className="h-5 w-5" />
+                {badge && (
+                  <span
+                    className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
+                    style={{ backgroundColor: 'var(--ss-coral)' }}
+                  >
+                    {badge}
+                  </span>
+                )}
+              </span>
+              <span>{label}</span>
+            </Link>
+          ))}
+        </div>
+      </nav>
 
       {/* Notifications Sheet */}
       {showNotifications && (
@@ -195,14 +252,14 @@ export function Layout({ title = 'SmartSplit', subtitle = 'Split bills in INR', 
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
           onClick={(e) => e.target === e.currentTarget && setShowNotifications(false)}
         >
-          <div className="max-h-[80vh] w-full max-w-md space-y-3 overflow-y-auto rounded-t-3xl border border-[var(--ss-border)] bg-[var(--ss-card)] p-5 shadow-2xl sm:rounded-3xl">
+          <div className="max-h-[80vh] w-full max-w-md space-y-3 overflow-y-auto rounded-t-2xl border border-[var(--ss-border)] bg-[var(--ss-card)] p-5 sm:rounded-2xl">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold">Notifications</h2>
+              <h2 className="text-base font-semibold">Notifications</h2>
               <div className="flex items-center gap-2">
                 {unreadCount > 0 && (
                   <button
                     onClick={handleMarkAllRead}
-                    className="text-xs font-semibold text-[var(--ss-primary)] hover:underline"
+                    className="text-xs font-medium text-[var(--ss-primary)] hover:underline"
                   >
                     Mark all as read
                   </button>
@@ -217,11 +274,11 @@ export function Layout({ title = 'SmartSplit', subtitle = 'Split bills in INR', 
               </div>
             </div>
             {notifications.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[var(--ss-muted)]">
+              <p className="py-8 text-center text-sm text-[var(--ss-muted)]">
                 No notifications yet.
               </p>
             ) : (
-              <div className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
+              <div className="max-h-[60vh] divide-y divide-[var(--ss-border)] overflow-y-auto border-y border-[var(--ss-border)]">
                 {notifications.map((note) => {
                   const dateStr = note.createdAt
                     ? new Date(note.createdAt).toLocaleDateString('en-IN', {
@@ -235,23 +292,23 @@ export function Layout({ title = 'SmartSplit', subtitle = 'Split bills in INR', 
                     <button
                       key={note._id}
                       onClick={() => handleNotificationClick(note)}
-                      className="w-full rounded-2xl border border-[var(--ss-border)] p-3 text-left transition hover:bg-[var(--ss-surface)]"
+                      className="ss-row-interactive w-full px-2 py-3 text-left"
                       style={{
-                        backgroundColor: note.isRead ? 'var(--ss-bg)' : 'var(--ss-primary-soft)',
+                        backgroundColor: note.isRead ? 'transparent' : 'var(--ss-primary-soft)',
                       }}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="text-sm font-medium">{note.message}</div>
+                        <div className="text-sm">{note.message}</div>
                         {amtStr && (
-                          <span className="shrink-0 text-xs font-bold tabular-nums text-[var(--ss-primary)]">
+                          <span className="shrink-0 text-sm font-semibold tabular-nums">
                             {amtStr}
                           </span>
                         )}
                       </div>
-                      <div className="mt-1 text-[11px] text-[var(--ss-muted)]">
+                      <div className="mt-1 text-xs text-[var(--ss-muted)]">
                         {dateStr}
-                        {dateStr ? ' • ' : ''}
-                        {note.isRead ? 'Read' : 'Unread • Tap to open'}
+                        {dateStr ? ' · ' : ''}
+                        {note.isRead ? 'Read' : 'Unread'}
                       </div>
                     </button>
                   );
@@ -268,8 +325,8 @@ export function Layout({ title = 'SmartSplit', subtitle = 'Split bills in INR', 
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           onClick={(e) => e.target === e.currentTarget && setShowLogoutConfirm(false)}
         >
-          <div className="w-full max-w-xs space-y-4 rounded-3xl border border-[var(--ss-border)] bg-[var(--ss-card)] p-5 shadow-2xl">
-            <h2 className="text-base font-bold">Log out of SmartSplit?</h2>
+          <div className="w-full max-w-xs space-y-4 rounded-2xl border border-[var(--ss-border)] bg-[var(--ss-card)] p-5">
+            <h2 className="text-base font-semibold">Log out of SmartSplit?</h2>
             <div className="grid grid-cols-2 gap-2.5">
               <Button variant="secondary" onClick={() => setShowLogoutConfirm(false)}>
                 Cancel
