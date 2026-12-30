@@ -195,61 +195,30 @@ export async function acceptFriendRequest(req, res) {
       const opts = activeSession ? { session: activeSession } : {};
       const friendship = await Friendship.findById(req.params.friendshipId, null, opts);
       if (!friendship) {
-        return { status: 404, body: { error: 'Pending friend request not found' } };
+        return { status: 404, body: { error: 'Pending friend request not found.' } };
       }
       if (String(friendship.recipientId) !== String(req.user._id)) {
-        return { status: 403, body: { error: 'Only the recipient can accept this request' } };
+        return { status: 403, body: { error: 'Only the recipient can accept this request.' } };
       }
-      // Idempotent: clicking Accept twice returns the existing friendship without duplicates
+      // Idempotent: clicking Accept twice returns success without creating duplicates
       if (friendship.status === 'accepted') {
         return {
           status: 200,
-          body: { message: 'Friend request already accepted!', directRoomId: friendship.directRoomId },
+          body: { message: 'Friend request already accepted!' },
         };
       }
       if (friendship.status !== 'pending') {
-        return { status: 404, body: { error: 'Pending friend request not found' } };
+        return { status: 404, body: { error: 'Pending friend request not found.' } };
       }
 
-      // Create or reuse private 2-member direct room (intentional: powers 1-on-1 splits/payments)
-      let directRoomId = friendship.directRoomId;
-      if (!directRoomId) {
-        const [room] = await Room.create(
-          [{ name: 'Direct', type: 'direct', createdBy: req.user._id }],
-          opts
-        );
-        directRoomId = room._id;
-
-        await Membership.insertMany(
-          [
-            {
-              roomId: room._id,
-              userId: friendship.requesterId,
-              role: 'member',
-              status: 'active',
-              joinedAt: new Date(),
-            },
-            {
-              roomId: room._id,
-              userId: friendship.recipientId,
-              role: 'member',
-              status: 'active',
-              joinedAt: new Date(),
-            },
-          ],
-          opts
-        );
-      }
-
+      // Friendship is completely independent of rooms: never create/join/require a room
       friendship.status = 'accepted';
-      friendship.directRoomId = directRoomId;
       await friendship.save(opts);
 
       await Notification.create(
         [
           {
             userId: friendship.requesterId,
-            roomId: directRoomId,
             type: 'friend_accepted',
             message: `${req.user.name} accepted your friend request.`,
             meta: { friendshipId: friendship._id },
@@ -260,7 +229,7 @@ export async function acceptFriendRequest(req, res) {
 
       return {
         status: 200,
-        body: { message: 'Friend request accepted!', directRoomId },
+        body: { message: 'Friend request accepted!' },
       };
     };
 
