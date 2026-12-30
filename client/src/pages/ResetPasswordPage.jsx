@@ -24,7 +24,7 @@ export function ResetPasswordPage() {
       });
       setMessage(data.message);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'This reset link is invalid, expired, or has already been used.');
     } finally {
       setSubmitting(false);
     }
@@ -34,9 +34,22 @@ export function ResetPasswordPage() {
     <Layout title="Reset Password" subtitle="SmartSplit">
       <Card className="space-y-4">
         <h1 className="text-lg font-bold">Choose a new password</h1>
-        {!token && <Alert type="warning">Missing reset token in URL.</Alert>}
+        {!token && (
+          <Alert type="warning">
+            Missing reset token in URL. Please request a new password reset link.
+          </Alert>
+        )}
         {error && <Alert type="error">{error}</Alert>}
         {message && <Alert type="success">{message}</Alert>}
+
+        {(error || !token) && !message && (
+          <Link to="/forgot-password" className="block">
+            <Button variant="secondary" className="w-full">
+              Request a new reset link
+            </Button>
+          </Link>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <Input
             label="New password (min 8 characters)"
