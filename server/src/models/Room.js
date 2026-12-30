@@ -6,8 +6,6 @@ const roomSchema = new mongoose.Schema(
     type: { type: String, enum: ['group', 'direct'], default: 'group' },
     joinCode: {
       type: String,
-      unique: true,
-      sparse: true,
       uppercase: true,
       trim: true,
       minlength: 4,
@@ -16,6 +14,13 @@ const roomSchema = new mongoose.Schema(
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { timestamps: true }
+);
+
+// Partial unique index: enforces uniqueness only when joinCode is a string.
+// Direct rooms omit joinCode so multiple direct rooms never collide on null.
+roomSchema.index(
+  { joinCode: 1 },
+  { unique: true, partialFilterExpression: { joinCode: { $type: 'string' } } }
 );
 
 export const Room = mongoose.model('Room', roomSchema);

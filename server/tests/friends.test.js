@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { generatePublicId, isValidPublicId } from '../src/utils/friendCode.js';
 import { serializeSearchUser, serializeConnectedUser } from '../src/utils/privacy.js';
 import { makePairKey } from '../src/models/Friendship.js';
+import { Room } from '../src/models/Room.js';
 
 describe('friends & privacy rules', () => {
   it('generates valid SS-XXXXXX IDs', () => {
@@ -82,5 +83,18 @@ describe('friends & privacy rules', () => {
     assert.equal(deleted.upiId, '');
     assert.equal(deleted.contactNumber, '');
     assert.equal(serializeSearchUser({ _id: 'u3', isDeleted: true }), null);
+  });
+
+  it('uses a partial unique index on Room.joinCode for strings only (no null default)', () => {
+    const indexes = Room.schema.indexes();
+    const joinIdx = indexes.find(([fields]) => fields.joinCode === 1);
+    assert.ok(joinIdx, 'Expected joinCode index on Room schema');
+    assert.equal(joinIdx[1].unique, true);
+    assert.deepEqual(joinIdx[1].partialFilterExpression, { joinCode: { $type: 'string' } });
+
+    const r1 = new Room({ name: 'Direct', type: 'direct', createdBy: '507f1f77bcf86cd799439011' });
+    const r2 = new Room({ name: 'Direct', type: 'direct', createdBy: '507f1f77bcf86cd799439012' });
+    assert.equal(r1.joinCode, undefined);
+    assert.equal(r2.joinCode, undefined);
   });
 });

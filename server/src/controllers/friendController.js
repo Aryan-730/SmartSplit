@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { Room } from '../models/Room.js';
 import { Membership } from '../models/Membership.js';
@@ -186,26 +187,39 @@ export async function sendFriendRequest(req, res) {
 }
 
 export async function acceptFriendRequest(req, res) {
+  const session = await mongoose.startSession();
   try {
-    const friendship = await Friendship.findById(req.params.friendshipId);
-    if (!friendship || friendship.status !== 'pending') {
-      return res.status(404).json({ error: 'Pending friend request not found' });
-    }
-    if (String(friendship.recipientId) !== String(req.user._id)) {
-      return res.status(403).json({ error: 'Only the recipient can accept this request' });
-    }
+    let result = null;
 
-    // Create or reuse private 2-member direct room (no joinCode, no admin)
-    let directRoomId = friendship.directRoomId;
-    if (!directRoomId) {
-      const room = await Room.create({
-        name: 'Direct',
-        type: 'direct',
-        createdBy: req.user._id,
-      });
-      directRoomId = room._id;
+    const runAccept = async (activeSession) => {
+      const opts = activeSession ? { session: activeSession } : {};
+      const friendship = await Friendship.findById(req.params.friendshipId, null, opts);
+      if (!friendship) {
+        return { status: 404, body: { error: 'Pending friend request not found' } };
+      }
+      if (String(friendship.recipientId) !== String(req.user._id)) {
+        return { status: 403, body: { error: 'Only the recipient can accept this request' } };
+      }
+      // Idempotent: clicking Accept twice returns the existing friendship without duplicates
+      if (friendship.status === 'accepted') {
+        return {
+          status: 200,
+          body: { message: 'Friend request already accepted!', directRoomId: friendship.directRoomId },
+        };
+      }
+      if (friendship.status !== 'pending') {
+        return { status: 404, body: { error: 'Pending friend request not found' } };
+      }
 
-      try {
+      // Create or reuse private 2-member direct room (intentional: powers 1-on-1 splits/payments)
+      let directRoomId = friendship.directRoomId;
+      if (!directRoomId) {
+        const [room] = await Room.create(
+          [{ name: 'Direct', type: 'direct', createdBy: req.user._id }],
+          opts
+        );
+        directRoomId = room._id;
+
         await Membership.insertMany(
           [
             {
@@ -223,32 +237,54 @@ export async function acceptFriendRequest(req, res) {
               joinedAt: new Date(),
             },
           ],
-          { ordered: false }
+          opts
         );
-      } catch (err) {
-        if (err?.code !== 11000) throw err;
+      }
+
+      friendship.status = 'accepted';
+      friendship.directRoomId = directRoomId;
+      await friendship.save(opts);
+
+      await Notification.create(
+        [
+          {
+            userId: friendship.requesterId,
+            roomId: directRoomId,
+            type: 'friend_accepted',
+            message: `${req.user.name} accepted your friend request.`,
+            meta: { friendshipId: friendship._id },
+          },
+        ],
+        opts
+      );
+
+      return {
+        status: 200,
+        body: { message: 'Friend request accepted!', directRoomId },
+      };
+    };
+
+    try {
+      await session.withTransaction(async () => {
+        result = await runAccept(session);
+      });
+    } catch (txErr) {
+      // Standalone MongoDB (dev) does not support transactions; fall back without session
+      if (txErr?.code === 20 || /Transaction numbers are only allowed/.test(txErr?.message || '')) {
+        result = await runAccept(null);
+      } else {
+        throw txErr;
       }
     }
 
-    friendship.status = 'accepted';
-    friendship.directRoomId = directRoomId;
-    await friendship.save();
-
-    await Notification.create({
-      userId: friendship.requesterId,
-      roomId: directRoomId,
-      type: 'friend_accepted',
-      message: `${req.user.name} accepted your friend request.`,
-      meta: { friendshipId: friendship._id },
-    });
-
-    return res.json({
-      message: 'Friend request accepted!',
-      directRoomId,
-    });
+    return res.status(result.status).json(result.body);
   } catch (err) {
-    console.error('[acceptFriendRequest]', err);
-    return res.status(500).json({ error: err?.message || 'Could not accept friend request.' });
+    console.error('[acceptFriendRequest]', err?.code, err?.message);
+    return res.status(500).json({
+      error: 'Could not accept friend request right now. Please try again.',
+    });
+  } finally {
+    await session.endSession();
   }
 }
 
